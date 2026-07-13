@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>羊城广州 · 旅游指南</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 16px; }
+body {
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  background: #F9F6F0;
+  color: #2B2B2B;
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* ===== TOKENS ===== */
+:root {
+  --ink:   #1C1C2A;
+  --kiln:  #B5452C;
+  --gilt:  #C49B4A;
+  --gilt-l:#DFC07A;
+  --jade:  #3D5C3F;
+  --stone: #8A8678;
+  --s-lite:#B5B0A2;
+  --sand:  #F0EBE0;
+  --brdr:  #DDD6C8;
+  --sh-sm: 0 1px 3px rgba(28,28,42,.06);
+  --sh-md: 0 4px 16px rgba(28,28,42,.10);
+  --sh-lg: 0 12px 40px rgba(28,28,42,.14);
+  --r:     12px;
+  --ease:  .28s cubic-bezier(.4,0,.2,1);
+}
+.serif { font-family: "Noto Serif SC","STSong",serif; }
+
+/* ===== HERO ===== */
+.hero {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center; padding: 2rem; position: relative;
+  color: #fff; overflow: hidden;
+}
+.hero-bg { position: absolute; inset: 0; z-index: 0; }
+.hero-bg::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(175deg, rgba(28,28,42,.82), rgba(28,28,42,.55) 40%, rgba(20,20,30,.78));
+}
+.hero-bg img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+.hero>* { position: relative; z-index: 1; }
+.hero-badge {
+  display: inline-block; font-size: .8rem; letter-spacing: .3em;
+  color: var(--gilt-l); border: 1px solid rgba(196,155,74,.4);
+  padding: .4em 1.6em; border-radius: 2px; margin-bottom: 2rem;
+  backdrop-filter: blur(8px); background: rgba(28,28,42,.25);
+}
+.hero h1 {
+  font-family: "Noto Serif SC","STSong",serif;
+  font-size: clamp(2.8rem, 7vw, 5.6rem); font-weight: 700;
+  line-height: 1.15; letter-spacing: .04em; margin-bottom: .3em;
+  background: linear-gradient(180deg, #fff, #F0E6D0 50%, var(--gilt-l));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero h1 em {
+  display: block; font-size: .55em; font-weight: 400;
+  letter-spacing: .12em; margin-top: .2em;
+  -webkit-text-fill-color: var(--gilt-l);
+}
+.hero p {
+  font-size: clamp(1rem, 2vw, 1.2rem); color: #D0CBC2;
+  max-width: 520px; margin: 0 auto 2.5rem;
+}
+.hero-attr {
+  position: absolute; bottom: 1rem; right: 1.5rem; z-index: 1;
+  font-size: .65rem; color: rgba(255,255,255,.35);
+}
+.hero-attr a { color: rgba(255,255,255,.4); }
+.hero-scroll {
+  position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: .5rem;
+  color: var(--gilt-l); font-size: .75rem; letter-spacing: .15em;
+  animation: floatDown 2s ease-in-out infinite;
+}
+@keyframes floatDown {
+  0%,100% { transform: translateX(-50%) translateY(0); opacity: .6; }
+  50% { transform: translateX(-50%) translateY(8px); opacity: 1; }
+}
+.hero-scroll span { display: block; width: 1px; height: 36px; background: linear-gradient(var(--gilt-l), transparent); }
+
+/* ===== NAV ===== */
+.nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(249,246,240,.94); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--brdr);
+  padding: .6rem 1rem;
+  display: flex; justify-content: center; gap: .5rem; flex-wrap: wrap;
+}
+.nav button {
+  font-family: inherit; font-size: .9rem; padding: .5rem 1.3rem;
+  border: 1px solid transparent; border-radius: 2px;
+  background: none; color: var(--stone);
+  cursor: pointer; transition: var(--ease); letter-spacing: .04em;
+}
+.nav button:hover { color: var(--kiln); background: rgba(181,69,44,.05); }
+.nav button.on { color: var(--kiln); border-color: var(--kiln); background: rgba(181,69,44,.06); }
+
+/* ===== SECTIONS ===== */
+.sec { padding: 5rem 2rem; max-width: 1200px; margin: 0 auto; }
+.sec-hd { text-align: center; margin-bottom: 3.5rem; }
+.sec-hd .lbl { font-size: .8rem; letter-spacing: .2em; color: var(--kiln); text-transform: uppercase; margin-bottom: .6rem; }
+.sec-hd h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 600; color: var(--ink); display: inline-block; position: relative; }
+.sec-hd h2::after { content:''; display: block; width: 40px; height: 2px; background: var(--kiln); margin: .8rem auto 0; }
+.sec-hd .sub { color: var(--stone); margin-top: .8rem; font-size: .95rem; }
+
+/* ===== CARDS ===== */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+.card {
+  background: #fff; border-radius: var(--r); overflow: hidden;
+  cursor: pointer; transition: var(--ease);
+  box-shadow: var(--sh-sm); border: 1px solid var(--brdr);
+}
+.card:hover { transform: translateY(-4px); box-shadow: var(--sh-lg); }
+.card.hide { display: none; }
+.card-img {
+  height: 200px; position: relative; overflow: hidden;
+  background: #E8E4DA;
+}
+.card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
+.card:hover .card-img img { transform: scale(1.05); }
+.card-img .tag {
+  position: absolute; top: 12px; left: 12px; z-index: 2;
+  padding: .25em .75em; border-radius: 2px;
+  font-size: .72rem; letter-spacing: .06em;
+  backdrop-filter: blur(8px); color: #fff;
+}
+.tag-his { background: rgba(181,69,44,.88); }
+.tag-mod { background: rgba(28,28,42,.82); }
+.tag-nat { background: rgba(61,92,63,.88); }
+.tag-foo { background: rgba(196,155,74,.88); }
+.card-emoji {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  font-size: 3.5rem; z-index: 1;
+}
+.card-credit {
+  position: absolute; bottom: 4px; right: 6px;
+  font-size: .55rem; color: rgba(255,255,255,.55); z-index: 2;
+}
+.card-body { padding: 1.2rem 1.3rem; }
+.card-body h3 { font-size: 1.15rem; font-weight: 600; color: var(--ink); margin-bottom: .3rem; }
+.card-body .loc { font-size: .8rem; color: var(--stone); margin-bottom: .5rem; }
+.card-body .desc {
+  font-size: .9rem; color: #5A5550; line-height: 1.55;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* ===== MAP ===== */
+.map-wrap { background: var(--sand); padding: 5rem 2rem; }
+.map-box {
+  width: 100%; height: 500px; border-radius: var(--r);
+  overflow: hidden; box-shadow: var(--sh-md); border: 1px solid var(--brdr);
+}
+.map-legend { display: flex; justify-content: center; gap: 2rem; margin-top: 1.2rem; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--stone); }
+.legend-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: var(--sh-sm); }
+.dot-his { background: #B5452C; }
+.dot-mod { background: #3A4A6A; }
+.dot-nat { background: #3D5C3F; }
+.dot-foo { background: #C49B4A; }
+
+/* ===== ROUTES ===== */
+.routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem; }
+.route {
+  background: #fff; border: 1px solid var(--brdr);
+  border-radius: var(--r); padding: 2rem 1.8rem;
+  box-shadow: var(--sh-sm); transition: var(--ease);
+}
+.route:hover { box-shadow: var(--sh-md); border-color: var(--gilt-l); }
+.route-badge {
+  display: inline-block; font-size: .75rem; letter-spacing: .1em;
+  color: var(--kiln); border: 1px solid var(--kiln);
+  padding: .2em 1em; border-radius: 2px; margin-bottom: 1rem;
+}
+.route h3 { font-size: 1.3rem; color: var(--ink); margin-bottom: .5rem; }
+.route-tag { font-size: .85rem; color: var(--stone); margin-bottom: 1.2rem; }
+.day { margin-bottom: 1rem; }
+.day-lbl {
+  display: inline-block; font-size: .75rem; font-weight: 600; letter-spacing: .08em;
+  color: var(--gilt); background: rgba(196,155,74,.1);
+  padding: .15em .6em; border-radius: 2px; margin-bottom: .4rem;
+}
+.day-stops { font-size: .9rem; color: #4A4540; line-height: 1.7; }
+.day-stops .ar { color: #D4694F; margin: 0 .3em; }
+
+/* ===== MODAL ===== */
+.modal-over {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(28,28,42,.72); backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 1.5rem; opacity: 0; pointer-events: none;
+  transition: opacity .3s ease;
+}
+.modal-over.open { opacity: 1; pointer-events: auto; }
+.modal-box {
+  background: #F9F6F0; border-radius: var(--r);
+  max-width: 640px; width: 100%; max-height: 85vh; overflow-y: auto;
+  box-shadow: var(--sh-lg); border: 1px solid var(--brdr); position: relative;
+}
+.modal-x {
+  position: absolute; top: 1rem; right: 1rem; z-index: 10;
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--brdr); background: rgba(255,255,255,.88);
+  backdrop-filter: blur(8px); cursor: pointer; font-size: 1.1rem;
+  color: var(--stone); display: flex; align-items: center; justify-content: center;
+  transition: var(--ease); line-height: 1;
+}
+.modal-x:hover { background: var(--kiln); color: #fff; border-color: var(--kiln); }
+.modal-img {
+  width: 100%; height: 260px; overflow: hidden; position: relative;
+  background: #E8E4DA; border-radius: var(--r) var(--r) 0 0;
+}
+.modal-img img { width: 100%; height: 100%; object-fit: cover; }
+.modal-emoji {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  font-size: 4rem; z-index: 1;
+}
+.modal-body { padding: 1.8rem 2rem 2rem; }
+.modal-cat {
+  display: inline-block; font-size: .75rem; letter-spacing: .08em;
+  padding: .2em .8em; border-radius: 2px; color: #fff; margin-bottom: .8rem;
+}
+.modal-body h2 { font-size: 1.6rem; color: var(--ink); margin-bottom: .3rem; }
+.modal-body h2 span { font-size: .6em; color: var(--stone); font-weight: 400; }
+.modal-loc { font-size: .85rem; color: var(--stone); margin-bottom: 1rem; }
+.modal-desc { font-size: .95rem; color: #4A4540; line-height: 1.8; margin-bottom: 1.2rem; }
+.modal-credit { font-size: .65rem; color: var(--s-lite); margin-bottom: 1rem; }
+.modal-credit a { color: var(--stone); }
+.info-row {
+  display: flex; gap: 1.5rem; flex-wrap: wrap;
+  padding-top: 1rem; border-top: 1px solid var(--brdr);
+}
+.info-row>div { display: flex; flex-direction: column; gap: .2rem; }
+.info-row .il { font-size: .7rem; letter-spacing: .08em; color: var(--stone); }
+.info-row .iv { font-size: .9rem; color: var(--ink); }
+
+/* ===== FOOTER ===== */
+.footer {
+  background: var(--ink); color: var(--s-lite);
+  text-align: center; padding: 3rem 2rem;
+}
+.footer-line { width: 60px; height: 2px; background: linear-gradient(90deg, transparent, var(--kiln), transparent); margin: 0 auto 1.5rem; }
+.footer p { font-size: .85rem; }
+.footer .note { font-size: .72rem; color: var(--stone); margin-top: .6rem; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .hero h1 { font-size: clamp(2rem, 10vw, 3.5rem); }
+  .sec { padding: 3rem 1.2rem; }
+  .grid { grid-template-columns: 1fr; }
+  .routes { grid-template-columns: 1fr; }
+  .map-box { height: 350px; }
+  .nav { gap: .25rem; padding: .4rem .5rem; }
+  .nav button { font-size: .78rem; padding: .4rem .8rem; }
+}
+@media (max-width: 480px) {
+  .hero { padding: 1.5rem; }
+  .hero-badge { font-size: .7rem; padding: .3em 1em; }
+  .hero h1 { font-size: 2.2rem; }
+  .sec-hd h2 { font-size: 1.5rem; }
+  .map-box { height: 280px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-bg"><img src="https://upload.wikimedia.org/wikipedia/commons/8/8a/Quartier_de_Tianhe_Canton_Chine.jpg" alt="广州天际线" onerror="this.parentElement.style.background='linear-gradient(175deg,#1C1C2A,#2A2A3E 40%,#3A2F2A)';this.remove()"></div>
+  <div class="hero-attr">Photo: <a href="https://commons.wikimedia.org/wiki/File:Quartier_de_Tianhe_Canton_Chine.jpg" target="_blank" rel="noopener">Chenouille</a>, CC BY</div>
+  <div class="hero-badge">Explore Guangzhou</div>
+  <h1>羊城广州<em>千 年 商 都 · 岭 南 明 珠</em></h1>
+  <p>从两千年的南越古韵到珠江新城的摩天楼群，一座把历史穿在身上的城市，等你来发现。</p>
+  <div class="hero-scroll"><span></span>向下探索</div>
+</header>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="on" data-f="all">全部景点</button>
+  <button data-f="history">历史文化</button>
+  <button data-f="modern">现代地标</button>
+  <button data-f="nature">自然风光</button>
+  <button data-f="food">美食购物</button>
+</nav>
+
+<!-- CARDS -->
+<section class="sec">
+  <div class="sec-hd"><div class="lbl">Featured Spots</div><h2>精选景点</h2><p class="sub">十六处精选，四类风华，总有一处让你心动</p></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<!-- MAP -->
+<section class="map-wrap">
+  <div class="sec" style="padding:0"><div class="sec-hd"><div class="lbl">Interactive Map</div><h2>景点分布</h2><p class="sub">一目了然，规划你的羊城之旅</p></div></div>
+  <div class="map-box" id="map"></div>
+  <div class="map-legend">
+    <div class="legend-item"><span class="legend-dot dot-his"></span>历史文化</div>
+    <div class="legend-item"><span class="legend-dot dot-mod"></span>现代地标</div>
+    <div class="legend-item"><span class="legend-dot dot-nat"></span>自然风光</div>
+    <div class="legend-item"><span class="legend-dot dot-foo"></span>美食购物</div>
+  </div>
+</section>
+
+<!-- ROUTES -->
+<section class="sec">
+  <div class="sec-hd"><div class="lbl">Travel Plans</div><h2>推荐路线</h2><p class="sub">按时间精选，轻松玩转广州</p></div>
+  <div class="routes" id="routes"></div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer"><div class="footer-line"></div><p>羊城广州 · 一座把两千两百年历史穿在身上的城市</p><p class="note">景点图片均来自 Wikimedia Commons，使用 CC 授权协议 · 内容仅供参考 · 2026年7月</p></footer>
+
+<!-- MODAL -->
+<div class="modal-over" id="modalOver">
+  <div class="modal-box">
+    <button class="modal-x" id="modalX">&times;</button>
+    <div class="modal-img" id="modalImg"></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  var A = [
+    {id:'chen-clan',n:'陈家祠',en:'Chen Clan Ancestral Hall',c:'history',t:'历史文化',l:'荔湾区中山七路',p:[23.1291,113.2462],d:'岭南建筑艺术的巅峰之作，被誉为"岭南建筑明珠"。祠内木雕、石雕、砖雕、陶塑、铁铸工艺并称"五绝"，是广东现存规模最大、保存最完整的清代宗祠建筑。',hi:'五绝工艺 · 清代宗祠',ti:'8:30–17:30',tk:'¥10',img:'https://upload.wikimedia.org/wikipedia/commons/f/fe/Chen_Clan_Ancestral_Hall_02979-Guangzhou_%2832851620352%29.jpg',cr:'xiquinhosilva, CC BY',cu:'https://commons.wikimedia.org/wiki/File:Chen_Clan_Ancestral_Hall_02979-Guangzhou_(32851620352).jpg'},
+    {id:'shamian',n:'沙面岛',en:'Shamian Island',c:'history',t:'历史文化',l:'荔湾区珠江白鹅潭畔',p:[23.1105,113.2435],d:'十九世纪英法租界遗留的欧式建筑群，150多座新古典主义、巴洛克风格建筑掩映在古榕树下。如今咖啡馆、画廊与领事馆交错，中西文化在此静静交融。',hi:'百年欧陆建筑 · 文艺漫步',ti:'全天开放',tk:'免费',img:'https://upload.wikimedia.org/wikipedia/commons/3/31/Shamian_Island%2C_Guangzhou_%285929144006%29.jpg',cr:'Eduardo M. C., CC BY',cu:'https://commons.wikimedia.org/wiki/File:Shamian_Island,_Guangzhou_(5929144006).jpg'},
+    {id:'yuexiu',n:'越秀公园·五羊雕像',en:'Yuexiu Park',c:'history',t:'历史文化',l:'越秀区解放北路',p:[23.1403,113.2736],d:'广州最大的城市公园，五羊石像是羊城的标志与精神图腾。园内还有明代镇海楼、古城墙、中山纪念碑等古迹，是一处集自然与人文于一体的千年名园。',hi:'五羊雕像 · 镇海楼',ti:'6:00–22:00',tk:'免费',img:'https://upload.wikimedia.org/wikipedia/commons/1/13/Five_Rams_Sculpture_in_Guangzhou%2C_CN-GD_2002.jpg',cr:'Public domain / CC0',cu:'https://commons.wikimedia.org/wiki/File:Five_Rams_Sculpture_in_Guangzhou,_CN-GD_2002.jpg'},
+    {id:'yongqing',n:'永庆坊',en:'Yongqing Fang',c:'history',t:'历史文化',l:'荔湾区恩宁路',p:[23.1165,113.2345],d:'西关旧城微改造的典范，青砖灰瓦的骑楼老街里藏着非遗工作室、文创店铺与地道小食。粤剧艺术博物馆坐落其中，是感受老广州"西关风情"的最佳去处。',hi:'西关风情 · 非遗文创',ti:'10:00–22:00',tk:'免费',img:'https://upload.wikimedia.org/wikipedia/commons/5/58/%E8%8D%94%E6%B9%BE_%E6%B0%B8%E5%BA%86%E5%9D%8A_01.jpg',cr:'CC BY-SA 4.0',cu:'https://commons.wikimedia.org/wiki/File:%E8%8D%94%E6%B9%BE_%E6%B0%B8%E5%BA%86%E5%9D%8A_01.jpg'},
+    {id:'canton-tower',n:'广州塔',en:'Canton Tower',c:'modern',t:'现代地标',l:'海珠区阅江西路',p:[23.1065,113.3245],d:'总高600米，中国第一、世界第三高电视塔。因其纤细曼妙的曲线被誉为"小蛮腰"。450米处的摩天轮与488米户外观景台，可将珠江新城天际线与珠江美景尽收眼底。',hi:'600米云端观景 · 摩天轮',ti:'9:30–22:30',tk:'¥150起',img:'https://upload.wikimedia.org/wikipedia/commons/6/65/Canton_Tower%2C_sunset_-_panoramio.jpg',cr:'panoramio, CC BY',cu:'https://commons.wikimedia.org/wiki/File:Canton_Tower,_sunset_-_panoramio.jpg'},
+    {id:'huacheng',n:'花城广场',en:'Huacheng Square',c:'modern',t:'现代地标',l:'天河区珠江新城',p:[23.1191,113.3253],d:'广州的"城市客厅"，南北纵贯珠江新城核心区。广场两侧矗立着东西双塔、广州大剧院、广东省博物馆等地标建筑，地下连通39栋商业体，是广州国际化都市形象的最佳窗口。',hi:'城市客厅 · 地标集群',ti:'全天开放',tk:'免费',img:'https://upload.wikimedia.org/wikipedia/commons/1/18/Zhujiang_New_Town_at_night_11.jpg',cr:'CC BY-SA 4.0',cu:'https://commons.wikimedia.org/wiki/File:Zhujiang_New_Town_at_night_11.jpg'},
+    {id:'pearl-river',n:'珠江夜游',en:'Pearl River Night Cruise',c:'modern',t:'现代地标',l:'珠江沿线多个码头',p:[23.1132,113.3100],d:'夜幕降临，珠江两岸化作一条光影长廊。乘船穿行在广州塔、海心桥、二沙岛之间，看千年商都在灯光中焕发现代活力。2025年珠江游接待游客超142万人次，是广州最具代表性的夜间体验。',hi:'光影长廊 · 必游体验',ti:'18:30–22:00',tk:'¥55起',img:'https://upload.wikimedia.org/wikipedia/commons/4/47/Pearl_River_Night_Cruise.jpg',cr:'Jps3, CC BY-SA',cu:'https://commons.wikimedia.org/wiki/File:Pearl_River_Night_Cruise.jpg'},
+    {id:'haixin',n:'海心桥',en:'Haixin Bridge',c:'modern',t:'现代地标',l:'天河区珠江之上',p:[23.1110,113.3220],d:'横跨珠江的步行桥，流线型设计宛如琴弦横卧江面。连接花城广场与广州塔，是观赏珠江新城天际线的绝佳位置，日落时分尤其动人。',hi:'珠江琴弦 · 日落打卡',ti:'7:00–23:00',tk:'免费',img:'https://upload.wikimedia.org/wikipedia/commons/1/15/Haixin_Bridge_on_Pearl_River.jpg',cr:'Shujianyang, CC BY-SA 4.0',cu:'https://commons.wikimedia.org/wiki/File:Haixin_Bridge_on_Pearl_River.jpg'},
+    {id:'baiyun',n:'白云山',en:'Baiyun Mountain',c:'nature',t:'自然风光',l:'白云区广园中路',p:[23.1867,113.2944],d:'"羊城第一秀"，南粤名山。摩星岭海拔382米，登顶可俯瞰整座广州城。山间林木葱郁，溪涧潺潺，是广州人周末登高吸氧的首选，也是感受"云山珠水"城市格局的最佳地点。',hi:'羊城第一秀 · 摩星岭',ti:'全天开放',tk:'¥5',img:'https://upload.wikimedia.org/wikipedia/commons/b/b7/Baiyun_mountain.jpg',cr:'CC BY-SA 4.0',cu:'https://commons.wikimedia.org/wiki/File:Baiyun_mountain.jpg'},
+    {id:'haizhu-wetland',n:'海珠湿地',en:'Haizhu Wetland',c:'nature',t:'自然风光',l:'海珠区新滘中路',p:[23.0780,113.3450],d:'总面积1100公顷，全国超大城市中心区最大的国家湿地公园。记录鸟类205种，四季花海不断。在高楼林立的城市中央，这片绿洲是"广州绿心"，也是城市生态保护的典范。',hi:'城央绿心 · 205种鸟类',ti:'9:00–17:00',tk:'¥20',img:'https://upload.wikimedia.org/wikipedia/commons/e/e9/Pavilion_in_Haizhu_Wetland.jpg',cr:'CRCHF, CC BY-SA 4.0',cu:'https://commons.wikimedia.org/wiki/File:Pavilion_in_Haizhu_Wetland.jpg'},
+    {id:'yunluo',n:'云萝植物园',en:'Yunluo Botanical Garden',c:'nature',t:'自然风光',l:'白云区白云山南麓',p:[23.1650,113.2900],d:'依白云山南麓而建的植物王国，汇集岭南特色植物与热带花卉。法式喷泉、罗马柱廊与玫瑰庄园交织出"广州小欧洲"的浪漫气息，是都市人寻觅绿野仙踪的秘境。',hi:'绿野仙踪 · 法式花园',ti:'8:00–17:30',tk:'¥10',img:'https://upload.wikimedia.org/wikipedia/commons/7/7e/Main_Entrance%2C_Yunluo_Botanical_Garden_20250123.jpg',cr:'Jasonjiang.1998, CC BY-SA 4.0',cu:'https://commons.wikimedia.org/wiki/File:Main_Entrance,_Yunluo_Botanical_Garden_20250123.jpg'},
+    {id:'nansha',n:'南沙湿地',en:'Nansha Wetland',c:'nature',t:'自然风光',l:'南沙区万顷沙镇',p:[22.7550,113.6150],d:'珠江入海口的生态宝地，红树林绵延，候鸟成群。可乘船穿行于芦苇荡间，看白鹭翩飞、落日熔金，是广州最南端的自然秘境，也是"羊城八景·南沙旭日"的组成部分。',hi:'候鸟天堂 · 红树林游船',ti:'9:00–17:00',tk:'¥50',img:'https://upload.wikimedia.org/wikipedia/commons/c/c4/Nansha_Wetland_Park_Lotus_2.jpg',cr:'CC BY-SA 4.0',cu:'https://commons.wikimedia.org/wiki/File:Nansha_Wetland_Park_Lotus_2.jpg'},
+    {id:'beijing-road',n:'北京路步行街',en:'Beijing Road',c:'food',t:'美食购物',l:'越秀区北京路',p:[23.1230,113.2710],d:'千年商都的脉络所在——脚下的玻璃路面下展示着历代路面遗迹，从南汉到明清层层叠压。两侧商铺林立、食肆飘香，是感受广州"商都"基因与市井烟火气的必到之处。',hi:'千年古道 · 商都脉络',ti:'全天开放',tk:'免费',img:'https://upload.wikimedia.org/wikipedia/commons/e/e8/Beijing_Lu_Pedestrian_Area_2019.jpg',cr:'Wpcpey, CC BY-SA 4.0',cu:'https://commons.wikimedia.org/wiki/File:Beijing_Lu_Pedestrian_Area_2019.jpg'},
+    {id:'shangxiajiu',n:'上下九步行街',en:'Shangxiajiu',c:'food',t:'美食购物',l:'荔湾区上下九路',p:[23.1150,113.2420],d:'广州最老牌的商业街，连绵的骑楼廊道是岭南建筑的代表。这里汇集了广州酒家、莲香楼、陶陶居等百年老号，从早茶点心到煲仔饭、双皮奶，是名副其实的西关美食天堂。',hi:'骑楼老街 · 百年老号',ti:'全天开放',tk:'免费',img:'https://upload.wikimedia.org/wikipedia/commons/c/cb/GZ_%E5%BB%A3%E5%B7%9E_Guangzhou_%E8%8D%94%E7%81%A3_Liwan_%E4%B8%8A%E4%B8%8B%E4%B9%9D%E6%AD%A5%E8%A1%8C%E8%A1%97_Shangxiajiu_Pedestrian_Street_shop_%E8%93%AE%E9%A6%99%E6%A8%93_Lian_Xiang_Lou_Restaurant_June_2025_R12S_53.jpg',cr:'CC BY-SA 4.0',cu:'https://commons.wikimedia.org/wiki/File:GZ_%E5%BB%A3%E5%B7%9E_Guangzhou_%E8%8D%94%E7%81%A3_Liwan_%E4%B8%8A%E4%B8%8B%E4%B9%9D%E6%AD%A5%E8%A1%8C%E8%A1%97_Shangxiajiu_Pedestrian_Street_shop_%E8%93%AE%E9%A6%99%E6%A8%93_Lian_Xiang_Lou_Restaurant_June_2025_R12S_53.jpg'},
+    {id:'lychee-bay',n:'荔枝湾涌',en:'Lychee Bay',c:'food',t:'美食购物',l:'荔湾区龙津西路',p:[23.1210,113.2310],d:'"一湾溪水绿，两岸荔枝红"——荔枝湾是西关水乡风情的缩影。乘花船穿行古涌，两岸是青砖老屋、文塔古桥。岸边小摊的艇仔粥、马蹄糕，是地道广州的味觉记忆。',hi:'水乡风情 · 艇仔粥',ti:'全天开放',tk:'免费（游船另付）',img:'https://upload.wikimedia.org/wikipedia/commons/1/1d/Chen_Clan_Academy%2C_Guangzhou_%285928976016%29.jpg',cr:'Eduardo M. C., CC BY',cu:'https://commons.wikimedia.org/wiki/File:Chen_Clan_Academy,_Guangzhou_(5928976016).jpg'},
+    {id:'tianhe',n:'天河商圈',en:'Tianhe Shopping',c:'food',t:'美食购物',l:'天河区天河路',p:[23.1320,113.3220],d:'华南第一商圈，太古汇、正佳广场、天河城、天环广场等超大型商业体沿天河路一字排开。从国际奢侈品牌到地道粤菜名店，是购物、美食与都市时尚的一站式目的地。',hi:'华南第一商圈 · 一站式',ti:'10:00–22:00',tk:'免费',img:'https://upload.wikimedia.org/wikipedia/commons/0/0d/GD_%E5%BB%A3%E6%9D%B1_Guangdong_GZ_%E5%BB%A3%E5%B7%9E_Guangzhou_%E5%A4%A9%E6%B2%B3_Tianhe_Fashion_Tianhe_Mall_shop_clothing_October_2024_R12S_06.jpg',cr:'CC BY-SA 4.0',cu:'https://commons.wikimedia.org/wiki/File:GD_%E5%BB%A3%E6%9D%B1_Guangdong_GZ_%E5%BB%A3%E5%B7%9E_Guangzhou_%E5%A4%A9%E6%B2%B3_Tianhe_Fashion_Tianhe_Mall_shop_clothing_October_2024_R12S_06.jpg'}
+  ];
+
+  var I = {'chen-clan':'🏛️','shamian':'🏰','yuexiu':'🐏','yongqing':'🎭','canton-tower':'🗼','huacheng':'🏙️','pearl-river':'🚢','haixin':'🌉','baiyun':'⛰️','haizhu-wetland':'🦆','yunluo':'🌺','nansha':'🦩','beijing-road':'🛍️','shangxiajiu':'🥟','lychee-bay':'🛶','tianhe':'🏬'};
+  var T = {history:'tag-his',modern:'tag-mod',nature:'tag-nat',food:'tag-foo'};
+  var currentFilter = 'all';
+  var grid = document.getElementById('grid');
+
+  function build(a) {
+    return (
+      '<div class="card" data-c="'+a.c+'">'+
+        '<div class="card-img">'+
+          '<img src="'+a.img+'" alt="'+a.n+'" loading="lazy" onerror="var s=document.createElement(\'span\');s.className=\'card-emoji\';s.textContent=\''+I[a.id]+'\';this.parentElement.appendChild(s);this.remove()">'+
+          '<span class="tag '+T[a.c]+'">'+a.t+'</span>'+
+          '<span class="card-credit">'+a.cr+'</span>'+
+        '</div>'+
+        '<div class="card-body"><h3>'+a.n+'</h3><div class="loc">📍 '+a.l+'</div><p class="desc">'+a.d.slice(0,60)+'…</p></div>'+
+      '</div>'
+    );
+  }
+
+  function render(f) {
+    grid.innerHTML = A.map(function(a){
+      return (f==='all'||a.c===f) ? build(a) : '<div class="card hide" data-c="'+a.c+'">'+build(a).slice(build(a).indexOf('>')+1)+'</div>';
+    }).join('');
+    bindCards();
+  }
+
+  function bindCards() {
+    Array.from(grid.querySelectorAll('.card'), function(c,i){
+      c.addEventListener('click', function(){ openModal(A[i]); });
+    });
+  }
+
+  // Nav
+  document.querySelector('.nav').addEventListener('click', function(e){
+    if (e.target.tagName!=='BUTTON') return;
+    Array.from(this.querySelectorAll('button'), function(b){ b.classList.remove('on'); });
+    e.target.classList.add('on');
+    currentFilter = e.target.dataset.f;
+    var cards = grid.querySelectorAll('.card');
+    for (var i=0; i<cards.length; i++) {
+      cards[i].classList.toggle('hide', currentFilter!=='all' && cards[i].dataset.c!==currentFilter);
+    }
+  });
+
+  // Modal
+  var over = document.getElementById('modalOver');
+  var mImg = document.getElementById('modalImg');
+  var mBody = document.getElementById('modalBody');
+
+  function openModal(a) {
+    mImg.innerHTML = '<img src="'+a.img+'" alt="'+a.n+'" onerror="var s=document.createElement(\'span\');s.className=\'modal-emoji\';s.textContent=\''+I[a.id]+'\';this.parentElement.appendChild(s);this.remove()">';
+    mBody.innerHTML =
+      '<span class="modal-cat '+T[a.c]+'">'+a.t+'</span>'+
+      '<h2>'+a.n+' <span>'+a.en+'</span></h2>'+
+      '<div class="modal-loc">📍 '+a.l+'</div>'+
+      '<p class="modal-desc">'+a.d+'</p>'+
+      '<div class="modal-credit">Photo: '+a.cr+' · <a href="'+a.cu+'" target="_blank" rel="noopener">Wikimedia Commons</a></div>'+
+      '<div class="info-row">'+
+        '<div><span class="il">亮点</span><span class="iv">'+a.hi+'</span></div>'+
+        '<div><span class="il">开放时间</span><span class="iv">'+a.ti+'</span></div>'+
+        '<div><span class="il">参考门票</span><span class="iv">'+a.tk+'</span></div>'+
+      '</div>';
+    over.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    over.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('modalX').addEventListener('click', closeModal);
+  over.addEventListener('click', function(e){ if (e.target===over) closeModal(); });
+  document.addEventListener('keydown', function(e){ if (e.key==='Escape' && over.classList.contains('open')) closeModal(); });
+
+  // Routes
+  var routes = [
+    {b:'一日经典',t:'经典精华游',tag:'时间紧凑也能领略羊城精髓',d:[{l:'上午',s:['陈家祠','沙面岛']},{l:'下午',s:['广州塔','花城广场']},{l:'夜晚',s:['珠江夜游']}]},
+    {b:'两日深度',t:'文化深度游',tag:'慢下来感受岭南文化的厚度',d:[{l:'Day 1',s:['白云山','越秀公园','北京路']},{l:'Day 2',s:['陈家祠','永庆坊','沙面','广州塔','珠江夜游']}]},
+    {b:'三日全景',t:'全景体验游',tag:'三天走遍羊城经典与秘境',d:[{l:'Day 1 现代都市',s:['广州塔','花城广场','海心桥','珠江夜游']},{l:'Day 2 历史人文',s:['陈家祠','沙面','永庆坊','上下九']},{l:'Day 3 自然生态',s:['白云山','越秀公园','海珠湿地']}]}
+  ];
+
+  document.getElementById('routes').innerHTML = routes.map(function(r){
+    return (
+      '<div class="route">'+
+        '<div class="route-badge">'+r.b+'</div>'+
+        '<h3>'+r.t+'</h3>'+
+        '<p class="route-tag">'+r.tag+'</p>'+
+        r.d.map(function(d){
+          return '<div class="day"><div class="day-lbl">'+d.l+'</div><div class="day-stops">'+d.s.join('<span class="ar">→</span>')+'</div></div>';
+        }).join('')+
+      '</div>'
+    );
+  }).join('');
+
+  // Map
+  var mapEl = document.getElementById('map');
+  var Lmap = L.map(mapEl).setView([23.1291,113.3044],12);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+    maxZoom:19
+  }).addTo(Lmap);
+
+  var MC = {history:'#B5452C',modern:'#3A4A6A',nature:'#3D5C3F',food:'#C49B4A'};
+  var CL = {history:'历史文化',modern:'现代地标',nature:'自然风光',food:'美食购物'};
+  var byCat = {};
+  A.forEach(function(a){
+    if (!byCat[a.c]) byCat[a.c]=[];
+    byCat[a.c].push(a);
+  });
+  var overlays = {};
+  Object.keys(byCat).forEach(function(c){
+    var g = L.layerGroup();
+    byCat[c].forEach(function(a){
+      var icon = L.divIcon({
+        className:'custom-marker',
+        html:'<div style="width:14px;height:14px;background:'+MC[c]+';border:3px solid #fff;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>',
+        iconSize:[14,14],iconAnchor:[7,7]
+      });
+      L.marker(a.p,{icon:icon}).bindPopup('<b>'+a.n+'</b><br><small>'+a.l+'</small><br><small style="color:'+MC[c]+'">'+CL[c]+'</small>').addTo(g);
+    });
+    g.addTo(Lmap);
+    overlays[CL[c]]=g;
+  });
+  L.control.layers(null,overlays,{collapsed:false}).addTo(Lmap);
+
+  // Init
+  render('all');
+})();
+</script>
+</body>
+</html>
